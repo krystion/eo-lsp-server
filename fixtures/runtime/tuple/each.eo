@@ -1,0 +1,59 @@
+# For each collection element dataize the object.
+# Here "func" must be an abstract object with one free attribute:
+# the element of the collection. The result of `func` must be dataizable.
+
++architect yegor256@gmail.com
++home https://github.com/objectionary/eo
++package tuple
++spdx SPDX-FileCopyrightText: Copyright (c) 2016-2026 Objectionary.com
++spdx SPDX-License-Identifier: MIT
++version 0.0.0
+
+[^list func] > each
+  list.eachi > @
+    list.func x > [^list x i] >>
+
+  ++> can-iterate-over-a-list
+    eq. > @
+      malloc.for
+        0
+        [x]
+          each. > @
+            * 1 2 3
+            ^.x.put > [^ x] >>
+              ^.x.as-number.plus x
+      6
+
+  eq. ++> can-return-the-result-of-the-last-call
+    each.
+      *
+        1
+        2
+        3
+      I
+    3
+
+  ++> can-sum-many-numbers
+    eq. > @
+      malloc.for
+        0
+        [x]
+          each. > @
+            * 10 20 30
+            ^.x.put > [^ x] >>
+              ^.x.as-number.plus x
+      60
+
+  ++> can-walk-a-single-element-list
+    eq. > @
+      malloc.for
+        0
+        [x]
+          each. > @
+            * 7
+            ^.x.put > [^ x] >>
+              ^.x.as-number.plus x
+      7
+
+  tuple.empty.each ++> can-walk-an-empty-list
+    false > [x]

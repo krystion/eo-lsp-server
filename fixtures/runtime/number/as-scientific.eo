@@ -1,0 +1,142 @@
+# Writes the number in scientific notation, as a mantissa with six fraction
+# digits, the letter `e`, and the power of ten that scales the mantissa back,
+# so that `1.0e19` becomes `1.000000e19`, and `1e-7` becomes
+# `1.000000e-7`. A magnitude past the range of a signed 64-bit integer is
+# named this way, since `as-decimal` writes only what it spells out digit by
+# digit, and a non-finite number becomes `nan`, `infinity` or `-infinity`,
+# having no digits at all. The mantissa is always normalized to `[1, 10)`, so
+# a magnitude below one carries a negative power, as `5.000000e-1` for `0.5`.
+# A magnitude below the normal range of a `double` is brought up into that range
+# before the mantissa is taken, since the power of ten that would scale it in
+# one step is itself subnormal and carries too few bits to divide by.
+
++architect yegor256@gmail.com
++home https://github.com/objectionary/eo
++package number
++spdx SPDX-FileCopyrightText: Copyright (c) 2016-2026 Objectionary.com
++spdx SPDX-License-Identifier: MIT
++version 0.0.0
+
+[^num] > as-scientific
+  num.is-finite.not.if > @
+    num.is-nan.if
+      "nan".as-bytes
+      if.
+        num.lt 0
+        "-infinity".as-bytes
+        "infinity".as-bytes
+    [^num scaled tiny] >> written
+      if. > @
+        or.
+          eq.
+            as-fixed. >> mantissa!
+              scaled.div
+                10.power
+                  number raw
+              6
+            "10.000000".as-bytes
+          as-bool.
+            mantissa.eq "-10.000000".as-bytes >> carried!
+        concat.
+          concat.
+            carried.as-bool.if "-1.000000".as-bytes "1.000000".as-bytes >> normalized!
+            "e".as-bytes
+          as-decimal.
+            plus.
+              number
+                minus. >> exponent!
+                  number
+                    rec-exponent scaled.abs 0 >> raw!
+                  number (tiny.as-bool.if 300 0)!
+              1
+        concat.
+          mantissa.concat "e".as-bytes
+          as-decimal.
+            number exponent
+    |
+      tiny.as-bool.if
+        num.times
+          number (10.power 300)! >> boost
+        num
+      and. >> tiny!
+        num.abs.lt
+          1.div boost
+        not.
+          num.eq 0
+  if. > [^num m count] >> rec-exponent
+    or.
+      m.eq 0
+      and.
+        m.gte 1
+        m.lt 10
+    count
+    if.
+      m.lt 1
+      num.rec-exponent
+        m.times 10
+        as-number.
+          count.minus 1
+      num.rec-exponent
+        m.div 10
+        as-number.
+          count.plus 1
+
+  eq. ++> can-carry-a-rounded-mantissa-into-the-next-power-of-ten
+    "1.000000e1"
+    string 9.9999996.as-scientific
+
+  eq. ++> can-carry-a-rounded-mantissa-past-the-long-range
+    "1.000000e20"
+    string 9.9999996e19.as-scientific
+
+  eq. ++> can-carry-a-rounded-negative-mantissa-into-the-next-power-of-ten
+    "-1.000000e1"
+    string -9.9999996.as-scientific
+
+  eq. ++> can-carry-a-rounded-negative-mantissa-past-the-long-range
+    "-1.000000e20"
+    string -9.9999996e19.as-scientific
+
+  eq. ++> can-name-a-magnitude-at-the-bottom-of-the-subnormal-range
+    "4.940656e-324"
+    string 4.9e-324.as-scientific
+
+  eq. ++> can-name-a-magnitude-past-the-long-range
+    "1.000000e19"
+    string 1.0e19.as-scientific
+
+  eq. ++> can-name-a-negative-magnitude
+    "-9.223372e18"
+    string -9223372036854775808.as-scientific
+
+  eq. ++> can-name-a-negative-small-magnitude-with-a-negative-power
+    "-1.000000e-7"
+    string -1.0e-7.as-scientific
+
+  eq. ++> can-name-a-small-magnitude-with-a-negative-power
+    "1.000000e-7"
+    string 1.0e-7.as-scientific
+
+  eq. ++> can-name-a-subnormal-magnitude
+    "9.999889e-321"
+    string 1.0e-320.as-scientific
+
+  eq. ++> can-name-a-subnormal-magnitude-with-few-significant-bits
+    "9.980126e-322"
+    string 1.0e-321.as-scientific
+
+  eq. ++> can-name-nan
+    "nan"
+    string nan.as-scientific
+
+  eq. ++> can-name-negative-infinity
+    "-infinity"
+    string ninf.as-scientific
+
+  eq. ++> can-name-positive-infinity
+    "infinity"
+    string pinf.as-scientific
+
+  eq. ++> can-write-zero-in-scientific-notation
+    "0.000000e0"
+    string 0.as-scientific

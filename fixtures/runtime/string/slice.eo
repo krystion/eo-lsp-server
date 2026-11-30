@@ -1,0 +1,406 @@
+# Takes a piece of the string as another string, counting characters and not
+# bytes. Here `start` must be a non-negative integer index to start slicing
+# from, while `len` must be a non-negative integer amount of characters to
+# take. A fractional, `nan` or infinite `start` or `len` terminates the
+# computation immediately. Both of them walk the UTF-8 sequence character by
+# character, so a multi-byte character counts as one. An index outside the
+# bounds of the string terminates the computation. Every multi-byte sequence is
+# validated against the UTF-8 rules of the Unicode standard (Table 3-7), the
+# same way `length` does: each following byte must be a `10xxxxxx` continuation
+# byte, and the second byte is range-checked so that overlong encodings
+# (`C0`/`C1` leads, `E0` with an `80`-`9F` second byte, `F0` with an `80`-`8F`
+# second byte), UTF-16 surrogates (`ED` with an `A0`-`BF` second byte) and code
+# points above U+10FFFF (`F4` with a `90`-`BF` second byte, and `F5`-`FF` leads)
+# are rejected. A malformed sequence terminates the computation, exactly like a
+# truncated character does.
+#
+# @todo #9891:30min Stop skipping 'too-deep-object' here. The formatter folds
+#  the hidden `>>` helpers of `slice` onto their first reads and nests them
+#  deeper than the linter allows. Remove the `+unlint too-deep-object` meta once
+#  the formatter keeps them shallow.
+
++architect yegor256@gmail.com
++home https://github.com/objectionary/eo
++package string
++spdx SPDX-FileCopyrightText: Copyright (c) 2016-2026 Objectionary.com
++spdx SPDX-License-Identifier: MIT
++version 0.0.0
+
+[^text start len] > slice
+  [^ctx nstart nlen] >>
+    if. > @
+      or.
+        nstart.lt 0
+        nstart.is-integer.not
+      T
+        nstart.is-finite.if
+          "Start index must be a non-negative integer, but was %f".printf
+            * nstart
+          "Start index must be a non-negative integer, but was %s".printf
+            *
+              string nstart.as-scientific
+      if.
+        or.
+          nlen.lt 0
+          nlen.is-integer.not
+        T
+          nlen.is-finite.if
+            "Length to slice must be a non-negative integer, but was %f".printf
+              * nlen
+            "Length to slice must be a non-negative integer, but was %s".printf
+              *
+                string nlen.as-scientific
+        [^owner bstart] >> ranged
+          seq * > @
+            minus. >> blen
+              recidx
+                bstart
+                0
+                owner.nlen
+                "Start index + length to slice (%s) is out of string bounds".printf
+                  *
+                    printed (owner.nstart.plus owner.nlen)
+              bstart
+            if.
+              owner.nlen.eq 0
+              ""
+              string
+                owner.ctx.text.as-bytes.slice bstart blen
+        |
+          number
+            recidx >>!
+              0
+              0
+              nstart
+              "Start index (%s) is out of string bounds".printf
+                *
+                  if. > [num] >> printed
+                    9.223372036854776e18.gt num
+                    "%d".printf
+                      * num
+                    string num.as-scientific
+                  | nstart
+  | > @
+    number start!
+    number len!
+  [^ctx byte index csize] > checked
+    if. > @
+      csize.eq 1
+      true
+      if.
+        csize.eq 2
+        ctx.two-ok
+          byte
+          ctx.text.as-bytes.slice >> b1
+            index.plus 1
+            1
+        if.
+          csize.eq 3
+          ctx.three-ok
+            byte
+            b1
+            ctx.text.as-bytes.slice >> b2
+              index.plus 2
+              1
+          ctx.four-ok
+            byte
+            b1
+            b2
+            ctx.text.as-bytes.slice
+              index.plus 3
+              1
+  eq. > [^ctx b] > cont
+    b.and C0-
+    80-
+  if. > [^ctx lead b1] > four-lead
+    lead.eq F0-
+    or.
+      eq.
+        b1.and F0-
+        90-
+      eq.
+        b1.and E0-
+        A0-
+    if.
+      lead.eq F4-
+      eq.
+        b1.and F0-
+        80-
+      and.
+        or.
+          lead.eq F1-
+          or.
+            lead.eq F2-
+            lead.eq F3-
+        ctx.cont b1
+  and. > [^ctx lead b1 b2 b3] > four-ok
+    and.
+      ctx.cont b2
+      ctx.cont b3
+    ctx.four-lead
+      lead
+      b1
+  [^ctx index accum result cause] >> recidx
+    if. > @
+      accum.eq result
+      index
+      if.
+        index.eq size
+        T cause
+        ctx.recidx
+          if. > [^owner index csize valid] >> increase
+            gt.
+              index.plus csize
+              size
+            T
+              "Expected %d byte character at %d index, but there are not enough bytes for it: %x".printf
+                * csize index owner.ctx.text.as-bytes
+            valid.if
+              index.plus csize
+              T
+                "Malformed UTF-8 sequence (%x) at %d index".printf
+                  *
+                    owner.ctx.text.as-bytes.slice index csize
+                    index
+          |
+            index
+            ctx.width byte >> csize
+            ctx.checked
+              ctx.text.as-bytes.slice index 1 >> byte
+              index
+              csize
+          accum.plus 1
+          result
+          cause
+  text.as-bytes.size >> size!
+  and. > [^ctx lead b1 b2] > three-ok
+    ctx.cont b2
+    if.
+      lead.eq E0-
+      eq.
+        b1.and E0-
+        A0-
+      if.
+        lead.eq ED-
+        eq.
+          b1.and E0-
+          80-
+        ctx.cont b1
+  and. > [^ctx lead b1] > two-ok
+    not.
+      eq.
+        lead.and FE-
+        C0-
+    ctx.cont b1
+  if. > [^ctx byte] > width
+    eq.
+      byte.and 80-
+      00-
+    1
+    if.
+      eq.
+        byte.and E0-
+        C0-
+      2
+      if.
+        eq.
+          byte.and F0-
+          E0-
+        3
+        if.
+          eq.
+            byte.and F8-
+            F0-
+          4
+          T
+            "Unknown byte format (%x), can't recognize character".printf
+              * byte
+
+  cont. ++> can-accept-a-continuation-byte
+    "".slice
+      0
+      0
+    80-
+
+  four-ok. ++> can-accept-a-four-byte-character
+    "".slice
+      0
+      0
+    F0-
+    9F-
+    98-
+    80-
+
+  four-lead. ++> can-accept-a-four-byte-lead
+    "".slice
+      0
+      0
+    F0-
+    9F-
+
+  three-ok. ++> can-accept-a-three-byte-character
+    "".slice
+      0
+      0
+    E2-
+    82-
+    AC-
+
+  two-ok. ++> can-accept-a-two-byte-character
+    "".slice
+      0
+      0
+    C3-
+    A9-
+
+  checked. ++> can-check-a-two-byte-character
+    "é".slice
+      0
+      1
+    C3-
+    0
+    2
+
+  eq. ++> can-slice-a-line-break-escape-sequence
+    "\n".slice
+      0
+      "\n".length
+    "\n"
+
+  eq. ++> can-slice-a-unicode-escape-sequence
+    "Ф".slice
+      0
+      "Ф".length
+    "Ф"
+
+  eq. ++> can-slice-an-empty-string
+    "".slice
+      0
+      0
+    ""
+
+  eq. ++> can-slice-at-the-end-with-a-zero-length
+    "hello".slice
+      5
+      0
+    ""
+
+  eq. ++> can-slice-foreign-literals
+    "hello, 大家!".slice
+      7
+      1
+    "大"
+
+  eq. ++> can-slice-four-byte-characters
+    "One 😀 and 😀 another".slice
+      3
+      8
+    " 😀 and 😀"
+
+  eq. ++> can-slice-from-the-end
+    "hello".slice
+      4
+      1
+    "o"
+
+  eq. ++> can-slice-from-the-start
+    "hello".slice
+      0
+      1
+    "h"
+
+  eq. ++> can-slice-in-the-middle
+    "hello".slice
+      2
+      3
+    "llo"
+
+  eq. ++> can-slice-nothing
+    "no slice".slice
+      0
+      0
+    ""
+
+  eq. ++> can-slice-the-origin-string
+    "Hello, world!".slice
+      7
+      5
+    "world"
+
+  eq. ++> can-slice-three-byte-characters
+    "The अ is अ".slice
+      1
+      6
+    "he अ i"
+
+  eq. ++> can-slice-two-byte-characters
+    "привет".slice
+      1
+      2
+    "ри"
+
+  eq. ++> can-tell-the-width-of-a-three-byte-character
+    width.
+      "".slice 0 0
+      E2-
+    3
+
+  slice. --> rejects-a-non-continuation-after-a-three-byte-lead-when-slicing
+    string E1-80-41
+    0
+    1
+
+  slice. --> rejects-a-utf-16-surrogate-encoding
+    string ED-A0-80
+    0
+    1
+
+  slice. --> rejects-an-overlong-two-byte-encoding-when-slicing
+    string C0-80
+    0
+    1
+
+  slice. --> stops-on-a-fractional-length
+    "some"
+    0
+    1.5
+
+  slice. --> stops-on-a-fractional-start
+    "some"
+    0.5
+    1
+
+  slice. --> stops-on-a-start-below-zero
+    "some string"
+    -1
+    1
+
+  slice. --> stops-on-a-start-beyond-the-long-range
+    "some string"
+    1.0e30
+    1
+
+  slice. --> stops-on-an-end-below-the-start
+    "some string"
+    2
+    -1
+
+  slice. --> stops-on-an-end-beyond-the-length
+    "some string"
+    7
+    5
+
+  slice. --> stops-on-an-end-beyond-the-long-range
+    "some string"
+    1
+    1.0e30
+
+  slice. --> stops-on-an-infinite-length
+    "some"
+    0
+    pinf
+
+  slice. --> stops-on-an-infinite-start
+    "some"
+    pinf
+    1

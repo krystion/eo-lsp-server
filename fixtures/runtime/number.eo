@@ -1,0 +1,405 @@
+# Object `number` is an abstraction of a 64-bit floating-point
+# number that internally is a chain of eight bytes.
+
++architect yegor256@gmail.com
++home https://github.com/objectionary/eo
++rt jvm org.eolang:eo-runtime:0.0.0
++rt node eo2js-runtime:0.0.0
++spdx SPDX-FileCopyrightText: Copyright (c) 2016-2026 Objectionary.com
++spdx SPDX-License-Identifier: MIT
++version 0.0.0
+
+[@] > number
+  as-i32.as-i16 > as-i16
+  $.as-i64.as-i32 > as-i32
+  [] > div /Q.number
+    ? > ^
+    ? > b /Q.number
+  [] > gt /Q.bool
+    ? > ^
+    ? > b /Q.number
+  [] > plus /Q.number
+    ? > ^
+    ? > b /Q.number
+  [] > times /Q.number
+    ? > ^
+    ? > b /Q.number
+
+  eq. ++> can-add-a-negative-float-to-negative-infinity
+    ninf.plus -42.5
+    ninf
+
+  eq. ++> can-add-a-negative-integer-to-negative-infinity
+    ninf.plus -42
+    ninf
+
+  eq. ++> can-add-a-positive-float-to-negative-infinity
+    ninf.plus 42.5
+    ninf
+
+  eq. ++> can-add-a-positive-float-to-positive-infinity
+    pinf.plus 42.5
+    pinf
+
+  eq. ++> can-add-a-positive-integer-to-negative-infinity
+    ninf.plus 42
+    ninf
+
+  eq. ++> can-add-nan-to-negative-infinity
+    as-bytes.
+      ninf.plus nan
+    nan.as-bytes
+
+  eq. ++> can-add-nan-to-positive-infinity
+    as-bytes.
+      pinf.plus nan
+    nan.as-bytes
+
+  ninf.eq ++> can-add-negative-infinity-to-negative-infinity
+    ninf.plus ninf
+
+  eq. ++> can-add-negative-infinity-to-positive-infinity
+    as-bytes.
+      pinf.plus ninf
+    nan.as-bytes
+
+  eq. ++> can-add-one-to-one
+    1.plus 1
+    2
+
+  eq. ++> can-add-positive-infinity-to-negative-infinity
+    as-bytes.
+      ninf.plus pinf
+    nan.as-bytes
+
+  eq. ++> can-add-positive-infinity-to-positive-infinity
+    pinf.plus pinf
+    pinf
+
+  pinf.gt 42.5 ++> can-be-greater-than-a-float-when-positive-infinity
+
+  eq. ++> can-be-greater-than-a-smaller-integer
+    -200.gt -1000
+    true
+
+  pinf.gt 42 ++> can-be-greater-than-an-integer-when-positive-infinity
+
+  pinf.gt ninf ++> can-be-greater-than-negative-infinity-when-positive-infinity
+
+  ++> can-calculate-fibonacci-with-a-tail-call
+    eq. > @
+      fibonacci 4
+      3
+    [n] > fibonacci
+      if. > @
+        n.lt 3
+        small n
+        if. > [^ n minus1 minus2] >> rec
+          n.eq 3
+          minus1.plus minus2
+          ^.rec
+            n.minus 1
+            minus1.plus minus2
+            minus1
+        | n 1 1
+      if. > [n] > small
+        n.eq 2
+        1
+        n
+
+  ++> can-calculate-fibonacci-with-recursion
+    eq. > @
+      fibo 4
+      3
+    if. > [^ n] > fibo
+      n.lt 3
+      1
+      plus.
+        ^.fibo
+          n.minus 1
+        ^.fibo
+          n.minus 2
+
+  42.as-bytes.eq 42 ++> can-compare-its-bytes-to-an-integer
+
+  42.as-i16.as-bytes.eq 00-2A ++> can-convert-to-an-i16
+
+  42.as-i32.as-bytes.eq 00-00-00-2A ++> can-convert-to-an-i32
+
+  42.as-bytes.eq 42 ++> can-convert-to-bytes-and-back
+
+  and. ++> can-dataize-known-literals
+    42.as-bytes.eq 40-45-00-00-00-00-00-00
+    and.
+      "雪".as-bytes.eq E9-9B-AA
+      01-AF.eq 01-AF
+
+  eq. ++> can-divide-a-positive-dividend
+    256.div 16
+    16
+
+  ++> can-divide-by-one
+    eq. > @
+      dividend.div 1
+      dividend
+    -235 > dividend
+
+  seq * ++> can-divide-by-zero
+    2.div 0
+    true
+
+  lt. ++> can-divide-into-less-than-one
+    1.div 5
+    1
+
+  eq. ++> can-divide-negative-infinity-by-a-negative-float
+    ninf.div -42.5
+    pinf
+
+  eq. ++> can-divide-negative-infinity-by-a-negative-integer
+    ninf.div -42
+    pinf
+
+  eq. ++> can-divide-negative-infinity-by-a-positive-float
+    ninf.div 42.5
+    ninf
+
+  eq. ++> can-divide-negative-infinity-by-a-positive-integer
+    ninf.div 42
+    ninf
+
+  eq. ++> can-divide-negative-infinity-by-float-zero
+    ninf.div 0
+    ninf
+
+  eq. ++> can-divide-negative-infinity-by-integer-zero
+    ninf.div 0
+    ninf
+
+  eq. ++> can-divide-negative-infinity-by-nan
+    as-bytes.
+      ninf.div nan
+    nan.as-bytes
+
+  eq. ++> can-divide-negative-infinity-by-negative-float-zero
+    ninf.div -0
+    pinf
+
+  eq. ++> can-divide-negative-infinity-by-negative-infinity
+    as-bytes.
+      ninf.div ninf
+    nan.as-bytes
+
+  eq. ++> can-divide-negative-infinity-by-negative-integer-zero
+    ninf.div -0
+    pinf
+
+  eq. ++> can-divide-negative-infinity-by-positive-infinity
+    as-bytes.
+      ninf.div pinf
+    nan.as-bytes
+
+  eq. ++> can-divide-positive-infinity-by-a-negative-float
+    pinf.div -42.5
+    ninf
+
+  eq. ++> can-divide-positive-infinity-by-a-negative-integer
+    pinf.div -42
+    ninf
+
+  eq. ++> can-divide-positive-infinity-by-a-positive-float
+    pinf.div 42.5
+    pinf
+
+  eq. ++> can-divide-positive-infinity-by-a-positive-integer
+    pinf.div 42
+    pinf
+
+  eq. ++> can-divide-positive-infinity-by-float-zero
+    pinf.div 0
+    pinf
+
+  eq. ++> can-divide-positive-infinity-by-integer-zero
+    pinf.div 0
+    pinf
+
+  eq. ++> can-divide-positive-infinity-by-nan
+    as-bytes.
+      pinf.div nan
+    nan.as-bytes
+
+  eq. ++> can-divide-positive-infinity-by-negative-float-zero
+    pinf.div -0
+    ninf
+
+  eq. ++> can-divide-positive-infinity-by-negative-infinity
+    as-bytes.
+      pinf.div ninf
+    nan.as-bytes
+
+  eq. ++> can-divide-positive-infinity-by-negative-integer-zero
+    pinf.div -0
+    ninf
+
+  eq. ++> can-divide-positive-infinity-by-positive-infinity
+    as-bytes.
+      pinf.div pinf
+    nan.as-bytes
+
+  eq. ++> can-divide-with-a-remainder
+    floor.
+      13.div -5
+    -3
+
+  ninf.eq ++> can-equal-minus-one-divided-by-zero-when-negative-infinity
+    -1.div 0
+
+  pinf.eq ++> can-equal-one-divided-by-zero-when-positive-infinity
+    1.div 0
+
+  nan.as-bytes.eq ++> can-expose-the-bytes-of-nan
+    as-bytes.
+      0.div 0
+
+  ninf.as-bytes.eq ++> can-expose-the-bytes-of-negative-infinity
+    as-bytes.
+      -1.div 0
+
+  pinf.as-bytes.eq ++> can-expose-the-bytes-of-positive-infinity
+    as-bytes.
+      1.div 0
+
+  eq. ++> can-multiply-by-zero
+    1000.times 0
+    0
+
+  eq. ++> can-multiply-negative-infinity-by-a-negative-float
+    ninf.times -42.5
+    pinf
+
+  eq. ++> can-multiply-negative-infinity-by-a-negative-integer
+    ninf.times -42
+    pinf
+
+  eq. ++> can-multiply-negative-infinity-by-a-positive-float
+    ninf.times 42.5
+    ninf
+
+  eq. ++> can-multiply-negative-infinity-by-a-positive-integer
+    ninf.times 42
+    ninf
+
+  eq. ++> can-multiply-negative-infinity-by-float-zero
+    as-bytes.
+      ninf.times 0
+    nan.as-bytes
+
+  eq. ++> can-multiply-negative-infinity-by-integer-zero
+    as-bytes.
+      ninf.times 0
+    nan.as-bytes
+
+  eq. ++> can-multiply-negative-infinity-by-nan
+    as-bytes.
+      ninf.times nan
+    nan.as-bytes
+
+  eq. ++> can-multiply-negative-infinity-by-negative-float-zero
+    as-bytes.
+      ninf.times -0
+    nan.as-bytes
+
+  eq. ++> can-multiply-negative-infinity-by-negative-infinity
+    ninf.times ninf
+    pinf
+
+  eq. ++> can-multiply-negative-infinity-by-positive-infinity
+    ninf.times pinf
+    ninf
+
+  eq. ++> can-multiply-positive-infinity-by-a-negative-float
+    pinf.times -42.5
+    ninf
+
+  eq. ++> can-multiply-positive-infinity-by-a-negative-integer
+    pinf.times -42
+    ninf
+
+  eq. ++> can-multiply-positive-infinity-by-a-positive-float
+    pinf.times 42.5
+    pinf
+
+  eq. ++> can-multiply-positive-infinity-by-a-positive-integer
+    pinf.times 42
+    pinf
+
+  eq. ++> can-multiply-positive-infinity-by-float-zero
+    as-bytes.
+      pinf.times 0
+    nan.as-bytes
+
+  eq. ++> can-multiply-positive-infinity-by-integer-zero
+    as-bytes.
+      pinf.times 0
+    nan.as-bytes
+
+  eq. ++> can-multiply-positive-infinity-by-nan
+    as-bytes.
+      pinf.times nan
+    nan.as-bytes
+
+  eq. ++> can-multiply-positive-infinity-by-negative-float-zero
+    as-bytes.
+      pinf.times -0
+    nan.as-bytes
+
+  eq. ++> can-multiply-positive-infinity-by-negative-infinity
+    pinf.times ninf
+    ninf
+
+  eq. ++> can-multiply-positive-infinity-by-positive-infinity
+    pinf.times pinf
+    pinf
+
+  eq. ++> can-tell-it-is-not-greater-than-a-float-when-negative-infinity
+    ninf.gt 42.5
+    false
+
+  eq. ++> can-tell-it-is-not-greater-than-a-larger-integer
+    not.
+      0.gt 100
+    true
+
+  eq. ++> can-tell-it-is-not-greater-than-a-number-when-nan
+    nan.gt 42
+    false
+
+  eq. ++> can-tell-it-is-not-greater-than-an-equal-integer
+    not.
+      0.gt 0
+    true
+
+  eq. ++> can-tell-it-is-not-greater-than-an-integer-when-negative-infinity
+    ninf.gt 42
+    false
+
+  not. ++> can-tell-it-is-not-greater-than-itself-when-negative-infinity
+    ninf.gt ninf
+
+  not. ++> can-tell-it-is-not-greater-than-itself-when-positive-infinity
+    pinf.gt pinf
+
+  eq. ++> can-tell-it-is-not-greater-than-nan-when-nan
+    nan.gt nan
+    false
+
+  eq. ++> can-tell-it-is-not-greater-than-nan-when-negative-infinity
+    ninf.gt nan
+    false
+
+  not. ++> can-tell-it-is-not-greater-than-nan-when-positive-infinity
+    pinf.gt nan
+
+  eq. ++> can-tell-it-is-not-greater-than-positive-infinity-when-negative-infinity
+    ninf.gt pinf
+    false

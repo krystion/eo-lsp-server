@@ -1,0 +1,23 @@
+# Checks if the string contains `substring`.
+
++architect yegor256@gmail.com
++home https://github.com/objectionary/eo
++package string
++spdx SPDX-FileCopyrightText: Copyright (c) 2016-2026 Objectionary.com
++spdx SPDX-License-Identifier: MIT
++version 0.0.0
+
+[^text substring] > contains
+  gte. > @
+    text.index-of substring
+    0
+
+  "Hello, world!".contains "o, wo" ++> can-contain-a-substring
+
+  not. ++> can-tell-a-long-text-does-not-contain-an-absent-substring
+    contains.
+      "x".repeated 500
+      "y"
+
+  not. ++> can-tell-it-does-not-contain-an-absent-substring
+    "Hello, world!".contains "Hey"
