@@ -70,6 +70,22 @@ just: beginner
 // Atom - abstract object with mandatory name
 // Can't contain inner objects
 atom: voids suffix SPACE QUESTION testsOrEol
+    | LSQ RSQ suffix SPACE SLASH atomType atomTail
+    ;
+
+// An atom can declare its voids before its test attributes.
+atomTail
+    : testsOrEol
+    | EOL TAB annotatedVoid+ (tbound | EOL? tsubMaster)* UNTAB
+    ;
+
+annotatedVoid
+    : commentOptional QUESTION arrow (NAME | RHO | PHI) (SPACE SLASH (atomType QUESTION? | LBRACE atomType (SPACE atomType)* RBRACE))? EOL
+    ;
+
+atomType
+    : TYPE_VAR
+    | (NAME (DOT NAME)* | ROOT (DOT NAME)+) (LB atomType (COMMA atomType)* RB)?
     ;
 
 // Formation - abstract object with mandatory name
@@ -100,17 +116,17 @@ innersOrEol
 // No empty lines before "slave"
 // May be one empty line before "master"
 inners
-    : EOL TAB (bound | subMaster) (bound | pipe | EOL? subMaster)* UNTAB
+    : EOL TAB verticalVoid+ ((bound | subMaster) (bound | pipe | EOL? subMaster)*)? UNTAB
+    | EOL TAB (bound | subMaster) (bound | pipe | EOL? subMaster)* UNTAB
     ;
 
-// Pipe application
-// Applies arguments to the named object on the lines above it
-// - horizontal: arguments on the same line
-// - vertical: arguments on the next lines, one level deeper
-// Ends on the next line
 pipe
     : PIPE happlicationTail fname? EOL
     | PIPE fname? vapplicationArgs
+    ;
+
+verticalVoid
+    : commentOptional QUESTION arrow (NAME | RHO) EOL
     ;
 
 // Tests
@@ -614,6 +630,11 @@ fragment TEXT_MARK
 
 TERM: 'T';
 IDENTITY: 'I';
+SLASH: '/';
+LBRACE: '{';
+RBRACE: '}';
+COMMA: ',';
+TYPE_VAR: [A-F];
 
 TEXT: TEXT_MARK ('\n' | '\r\n') (~[\\] | ESCAPE_SEQUENCE)*? TEXT_MARK
     ;
