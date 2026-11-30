@@ -21,7 +21,7 @@ test("runtime", () => {
         }
     }
     out.push(`ZZ TOTAL bad=${bad}`);
-    process.stdout.write(out.join("\n") + "\n");
+    console.log(out.join("\n"));
     fs.writeFileSync("/tmp/zz.txt", out.join("\n"));
     expect(true).toBe(true);
 });
